@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encrypted Voice Call App</title>
+    <style>
+        :root {
+            --color-background-primary: #ffffff;
+            --color-background-secondary: #f9f9f9;
+            --color-background-tertiary: #f4f4f4;
+            --color-background-success: #EAF3DE;
+            --color-text-primary: #000000;
+            --color-text-secondary: #666666;
+            --color-text-tertiary: #999999;
+            --color-text-success: #3B6D11;
+            --color-border-tertiary: rgba(0, 0, 0, 0.15);
+            --color-border-secondary: rgba(0, 0, 0, 0.3);
+            --border-radius-md: 8px;
+            --border-radius-lg: 12px;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            --font-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-background-primary: #1e1e1e;
+                --color-background-secondary: #2a2a2a;
+                --color-background-tertiary: #141414;
+                --color-background-success: #27500A;
+                --color-text-primary: #ffffff;
+                --color-text-secondary: #b0b0b0;
+                --color-text-tertiary: #808080;
+                --color-text-success: #C0DD97;
+                --color-border-tertiary: rgba(255, 255, 255, 0.15);
+                --color-border-secondary: rgba(255, 255, 255, 0.3);
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--color-background-tertiary);
+            color: var(--color-text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 480px;
+            width: 100%;
+        }
+
+        .status-card {
+            background: var(--color-background-primary);
+            border-radius: var(--border-radius-lg);
+            border: 0.5px solid var(--color-border-tertiary);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .app-header h1 {
+            font-size: 22px;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .call-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--color-background-tertiary);
+            transition: background 0.3s;
+        }
+
+        .status-indicator.connected {
+            background: #97C459;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.calling {
+            background: #FAC775;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+
+        .peer-id-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .peer-id-section label {
+            display: block;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .id-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+            font-family: var(--font-mono);
+            font-size: 14px;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            padding: 4px 12px;
+            font-size: 12px;
+            background: transparent;
+            border: 0.5px solid var(--color-border-secondary);
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            color: var(--color-text-primary);
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .copy-btn:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .copy-btn:active {
+            transform: scale(0.98);
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            margin-bottom: 6px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 14px;
+            font-family: var(--font-mono);
+            border: 0.5px solid var(--color-border-tertiary);
+            border-radius: var(--border-radius-md);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:hover {
+            border-color: var(--color-border-secondary);
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #378ADD;
+            box-shadow: 0 0 0 3px rgba(55, 138, 221, 0.1);
+        }
+
+        input[type="text"]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .call-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: transparent;
+            color: var(--color-text-primary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font-sans);
+        }
+
+        .btn:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: #378ADD;
+            color: white;
+            border-color: #378ADD;
+        }
+
+        .btn-primary:hover {
+            background: #185FA5;
+            border-color: #185FA5;
+        }
+
+        .btn-danger {
+            background: #E24B4A;
+            color: white;
+            border-color: #E24B4A;
+        }
+
+        .btn-danger:hover {
+            background: #A32D2D;
+            border-color: #A32D2D;
+        }
+
+        .encryption-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--color-background-success);
+            color: var(--color-text-success);
+            font-size: 12px;
+            font-weight: 500;
+            border-radius: var(--border-radius-md);
+            margin-bottom: 1rem;
+        }
+
+        .lock-icon {
+            width: 14px;
+            height: 14px;
+        }
+
+        .volume-control {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .volume-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--color-background-secondary);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #378ADD;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #378ADD;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .info-text {
+            font-size: 13px;
+            color: var(--color-text-tertiary);
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 0;
+            }
+
+            .status-card {
+                padding: 1.25rem;
+            }
+
+            .app-header h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="status-card">
+            <div class="app-header">
+                <h1>Encrypted Voice Call</h1>
+            </div>
+
+            <div class="call-status">
+                <div class="status-indicator" id="statusDot"></div>
+                <div class="status-text" id="statusText">Initializing...</div>
+            </div>
+
+            <div class="encryption-badge">
+                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                End-to-end encrypted
+            </div>
+
+            <div class="peer-id-section">
+                <label>Your ID</label>
+                <div class="id-display">
+                    <span id="myPeerId">Generating...</span>
+                    <button class="copy-btn" onclick="copyPeerId()">Copy</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Call peer ID</label>
+                <input type="text" id="remotePeerId" placeholder="Enter peer ID to call">
+            </div>
+
+            <div class="call-controls">
+                <button class="btn btn-primary" id="callBtn" onclick="makeCall()">
+                    <span>📞 Call</span>
+                </button>
+                <button class="btn btn-danger hidden" id="hangupBtn" onclick="hangup()">End call</button>
+            </div>
+
+            <div class="volume-control hidden" id="volumeControl">
+                <div class="volume-label">
+                    <span>Volume</span>
+                    <span id="volumeValue">100%</span>
+                </div>
+                <input type="range" id="volumeSlider" min="0" max="100" value="100" step="1">
+            </div>
+        </div>
+
+        <p class="info-text">Share your ID with someone to receive calls.</p>
+    </div>
+
+    <audio id="remoteAudio" autoplay></audio>
+
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+        let peer = null;
+        let localStream = null;
+        let currentCall = null;
+
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const myPeerIdEl = document.getElementById('myPeerId');
+        const remotePeerIdInput = document.getElementById('remotePeerId');
+        const callBtn = document.getElementById('callBtn');
+        const hangupBtn = document.getElementById('hangupBtn');
+        const volumeControl = document.getElementById('volumeControl');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeValue = document.getElementById('volumeValue');
+        const remoteAudio = document.getElementById('remoteAudio');
+
+        function initPeer() {
+            peer = new Peer();
+            
+            peer.on('open', (id) => {
+                myPeerIdEl.textContent = id;
+                statusText.textContent = 'Ready to call';
+                statusDot.className = 'status-indicator';
+                console.log('Peer ID:', id);
+            });
+
+            peer.on('call', (call) => {
+                console.log('Receiving incoming call...');
+                statusText.textContent = 'Incoming call...';
+                statusDot.className = 'status-indicator calling';
+                
+                navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+                    .then((stream) => {
+                        localStream = stream;
+                        call.answer(stream);
+                        currentCall = call;
+                        
+                        call.on('stream', (remoteStream) => {
+                            remoteAudio.srcObject = remoteStream;
+                            updateCallUI(true);
+                            statusText.textContent = 'Call connected';
+                            statusDot.className = 'status-indicator connected';
+                            console.log('Call connected');
+                        });
+                        
+                        call.on('close', () => {
+                            console.log('Call closed by remote peer');
+                            hangup();
+                        });
+
+                        call.on('error', (err) => {
+                            console.error('Call error:', err);
+                            hangup();
+                        });
+                    })
+                    .catch((err) => {
+                        console.error('Failed to get microphone:', err);
+                        statusText.textContent = 'Microphone access denied';
+                        alert('Please allow microphone access to receive calls.');
+                    });
+            });
+
+            peer.on('error', (err) => {
+                console.error('Peer error:', err);
+                if (err.type === 'peer-unavailable') {
+                    statusText.textContent = 'Peer not available';
+                    alert('The peer ID you entered is not available. Please check and try again.');
+                } else {
+                    statusText.textContent = 'Connection error';
+                }
+            });
+
+            peer.on('disconnected', () => {
+                console.log('Peer disconnected');
+                statusText.textContent = 'Disconnected - reconnecting...';
+                peer.reconnect();
+            });
+        }
+
+        async function makeCall() {
+            const remotePeerId = remotePeerIdInput.value.trim();
+            
+            if (!remotePeerId) {
+                alert('Please enter a peer ID');
+                return;
+            }
+
+            if (remotePeerId === myPeerIdEl.textContent) {
+                alert('You cannot call yourself!');
+                return;
+            }
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                
+                statusText.textContent = 'Calling...';
+                statusDot.className = 'status-indicator calling';
+                console.log('Calling peer:', remotePeerId);
+                
+                currentCall = peer.call(remotePeerId, localStream);
+                
+                currentCall.on('stream', (remoteStream) => {
+                    remoteAudio.srcObject = remoteStream;
+                    updateCallUI(true);
+                    statusText.textContent = 'Call connected';
+                    statusDot.className = 'status-indicator connected';
+                    console.log('Call connected');
+                });
+                
+                currentCall.on('close', () => {
+                    console.log('Call closed by remote peer');
+                    hangup();
+                });
+                
+                currentCall.on('error', (err) => {
+                    console.error('Call error:', err);
+                    statusText.textContent = 'Call failed';
+                    alert('Failed to connect. Please check the peer ID and try again.');
+                    hangup();
+                });
+                
+            } catch (err) {
+                console.error('Failed to get microphone:', err);
+                statusText.textContent = 'Microphone access denied';
+                statusDot.className = 'status-indicator';
+                alert('Please allow microphone access to make calls.');
+            }
+        }
+
+        function hangup() {
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            
+            if (currentCall) {
+                currentCall.close();
+                currentCall = null;
+            }
+            
+            remoteAudio.srcObject = null;
+            updateCallUI(false);
+            statusText.textContent = 'Call ended';
+            statusDot.className = 'status-indicator';
+            console.log('Call ended');
+        }
+
+        function updateCallUI(inCall) {
+            if (inCall) {
+                callBtn.classList.add('hidden');
+                hangupBtn.classList.remove('hidden');
+                volumeControl.classList.remove('hidden');
+                remotePeerIdInput.disabled = true;
+            } else {
+                callBtn.classList.remove('hidden');
+                hangupBtn.classList.add('hidden');
+                volumeControl.classList.add('hidden');
+                remotePeerIdInput.disabled = false;
+            }
+        }
+
+        function copyPeerId() {
+            const peerId = myPeerIdEl.textContent;
+            if (peerId === 'Generating...') {
+                return;
+            }
+            
+            navigator.clipboard.writeText(peerId).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy ID. Please copy manually: ' + peerId);
+            });
+        }
+
+        volumeSlider.addEventListener('input', (e) => {
+            const volume = parseInt(e.target.value) / 100;
+            remoteAudio.volume = volume;
+            volumeValue.textContent = e.target.value + '%';
+        });
+
+        remotePeerIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                makeCall();
+            }
+        });
+
+        window.addEventListener('load', () => {
+            initPeer();
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (currentCall) {
+                hangup();
+            }
+            if (peer) {
+                peer.destroy();
+            }
+        });
+    </script>
+</body>
+</html>
